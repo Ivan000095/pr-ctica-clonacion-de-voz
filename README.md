@@ -111,3 +111,46 @@ def clonar_voz(texto, ref_path, idioma, salida, dispositivo):
         file_path=salida,
     )
 ```
+
+---
+
+## Ejecución y uso
+
+### Requisitos de entorno
+
+- Python 3.11.15
+- Instalación de dependencias:
+
+```bash
+pip install coqui-tts==0.28.0 soundfile==0.14.0 torch==2.6.0 torchaudio==2.6.0
+```
+
+### Síntesis de texto a voz
+
+Parámetros:
+
+- `--texto`, `-t`: texto de entrada.
+- `--salida`, `-o`: ruta del archivo WAV de salida.
+
+Ejecución:
+
+```bash
+python <script_sintesis>.py --texto "Texto de ejemplo." --salida <salida>.wav
+```
+
+### Clonación de voz
+
+El sistema descarga los pesos del modelo XTTS-v2 y solicita la aceptación de la licencia CPML (o la variable de entorno `COQUI_TOS_AGREED=1`).
+
+Parámetros:
+
+- `--texto`, `-t`: texto de entrada.
+- `--referencia`, `-r`: ruta del audio de referencia en formato WAV o MP3 (duración de 6 a 15 segundos).
+- `--idioma`, `-l`: código de idioma (`es`, `en`, `fr`, `de`, `it`, `pt`). Valor por defecto: `es`.
+- `--salida`, `-o`: ruta del archivo WAV de salida.
+
+Ejecución:
+
+```bash
+python <script_clonacion>.py --texto "Texto de ejemplo." --referencia <referencia>.wav --idioma es --salida <salida>.wav
+```
