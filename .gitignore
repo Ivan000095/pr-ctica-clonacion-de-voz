@@ -14,3 +14,8 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+# Generated test audio outputs
+salida_basica.wav
+salida_clonada.wav
+outputs/
+uploads/

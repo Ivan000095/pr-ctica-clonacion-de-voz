@@ -1,4 +1,4 @@
-"""Script de ejemplo para clonar una voz usando Coqui TTS (XTTS-v2)."""
+"""Script para clonar una voz usando Coqui TTS (XTTS-v2)."""
 
 import argparse
 from pathlib import Path
@@ -13,19 +13,41 @@ def validar_referencia(ref_path: Path) -> None:
         info = sf.info(str(ref_path))
         if info.samplerate < 16000:
             print(
-                f"AVISO: Tu audio de referencia está a {info.samplerate} Hz (muy bajo). "
-                "Esto causa muy mala calidad. Usa al menos 22050 Hz o 24000 Hz."
+                f"AVISO: Frecuencia de muestreo de {info.samplerate} Hz. "
+                "Se recomienda al menos 22050 Hz o 24000 Hz."
             )
         if info.duration < 4.0:
             print(
-                f"AVISO: Tu audio dura {info.duration:.1f}s. Lo ideal para clonar bien es de 6 a 15 segundos."
+                f"AVISO: Duración de {info.duration:.1f}s. "
+                "Rango recomendado: de 6 a 15 segundos."
             )
         elif info.duration > 30.0:
             print(
-                f"AVISO: Tu audio dura {info.duration:.1f}s. Recortarlo a 6-15 segundos limpios suele dar mejores resultados."
+                f"AVISO: Duración de {info.duration:.1f}s. "
+                "Rango recomendado: de 6 a 15 segundos."
             )
     except Exception:
         pass
+
+
+def seleccionar_dispositivo() -> str:
+    """Selecciona GPU (CUDA) si está disponible; de lo contrario usa CPU."""
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def clonar_voz(
+    texto: str, ref_path: Path, idioma: str, salida: str, dispositivo: str
+) -> None:
+    """Carga el modelo XTTS-v2 y sintetiza el texto con el timbre de referencia."""
+    # La primera vez descargará el modelo XTTS-v2 (~1.8 GB) y pedirá aceptar la licencia CPML
+    # (o define COQUI_TOS_AGREED=1 en tu entorno para uso no comercial).
+    tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(dispositivo)
+    tts.tts_to_file(
+        text=texto,
+        speaker_wav=str(ref_path),
+        language=idioma,
+        file_path=salida,
+    )
 
 
 def main() -> None:
@@ -64,19 +86,10 @@ def main() -> None:
 
     validar_referencia(ref_path)
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"Usando dispositivo: {device}")
+    dispositivo = seleccionar_dispositivo()
+    print(f"Usando dispositivo: {dispositivo}")
 
-    # La primera vez descargará el modelo XTTS-v2 (~1.8 GB) y pedirá aceptar la licencia CPML
-    # (o define COQUI_TOS_AGREED=1 en tu entorno para uso no comercial).
-    tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
-
-    tts.tts_to_file(
-        text=args.texto,
-        speaker_wav=str(ref_path),
-        language=args.idioma,
-        file_path=args.salida,
-    )
+    clonar_voz(args.texto, ref_path, args.idioma, args.salida, dispositivo)
     print(f"Audio generado correctamente en: {args.salida}")
 
 

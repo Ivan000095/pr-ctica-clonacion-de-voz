@@ -1,8 +1,19 @@
-"""Script de ejemplo para texto a voz básico en español (sin clonación)."""
+"""Script para síntesis de texto a voz en español usando Coqui TTS (VITS)."""
 
 import argparse
 import torch
 from TTS.api import TTS
+
+
+def seleccionar_dispositivo() -> str:
+    """Selecciona GPU (CUDA) si está disponible; de lo contrario usa CPU."""
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def sintetizar_voz(texto: str, salida: str, dispositivo: str) -> None:
+    """Carga el modelo VITS en español y genera el archivo WAV de salida."""
+    tts = TTS("tts_models/es/css10/vits").to(dispositivo)
+    tts.tts_to_file(text=texto, file_path=salida)
 
 
 def main() -> None:
@@ -23,11 +34,10 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"Usando dispositivo: {device}")
+    dispositivo = seleccionar_dispositivo()
+    print(f"Usando dispositivo: {dispositivo}")
 
-    tts = TTS("tts_models/es/css10/vits").to(device)
-    tts.tts_to_file(text=args.texto, file_path=args.salida)
+    sintetizar_voz(args.texto, args.salida, dispositivo)
     print(f"Audio generado correctamente en: {args.salida}")
 
 
