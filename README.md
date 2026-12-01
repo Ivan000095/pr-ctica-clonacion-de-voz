@@ -2,12 +2,15 @@
 
 ## Descripción de la aplicación
 
-Aplicación de línea de comandos para la conversión de texto a voz (TTS) y la clonación de voz mediante modelos neuronales de síntesis con Coqui TTS. El sistema procesa texto como entrada y genera un archivo de audio en formato WAV con el habla sintetizada.
+Aplicación web y de línea de comandos para la conversión de texto a voz (TTS) y la clonación de voz mediante modelos neuronales de síntesis con Coqui TTS. El sistema procesa texto como entrada y genera un archivo de audio en formato WAV con el habla sintetizada.
 
-La aplicación se compone de dos scripts principales según la modalidad:
+El proyecto cuenta con una interfaz web y dos scripts CLI según la modalidad:
 
-- **Síntesis de texto a voz (`sintesis_basica.py`):** conversión de texto en español a audio mediante el modelo `tts_models/es/css10/vits`.
-- **Clonación de voz (`clonar_voz.py`):** generación de audio multilingüe a partir de texto y una muestra de voz de referencia (por ejemplo, `Referencia.wav`) mediante el modelo `tts_models/multilingual/multi-dataset/xtts_v2`, con selección de idioma y validación de propiedades acústicas del audio de entrada.
+- **Aplicación web (`app.py` y `static/`):** interfaz gráfica en blanco con rojo construida con FastAPI y JavaScript que ofrece dos modalidades:
+  - **Simplemente TTS:** conversión de texto en español usando `tts_models/es/css10/vits` o `tts_models/es/mai/tacotron2-DDC`.
+  - **TTS + Clonación de voz:** síntesis con voz clonada mediante `tts_models/multilingual/multi-dataset/xtts_v2` a partir de un audio de referencia (con conversión automática vía `ffmpeg` si el formato lo requiere y validación de frecuencia/duración), reproductor integrado, descarga WAV e historial de sesión.
+- **Síntesis de texto a voz CLI (`sintesis_basica.py`):** conversión de texto en español a audio mediante el modelo `tts_models/es/css10/vits`.
+- **Clonación de voz CLI (`clonar_voz.py`):** generación de audio multilingüe a partir de texto y una muestra de voz de referencia (por ejemplo, `Referencia.wav`) mediante el modelo `tts_models/multilingual/multi-dataset/xtts_v2`, con selección de idioma y validación de propiedades acústicas del audio de entrada.
 
 > **Modelos requeridos:** Los pesos de los modelos VITS y XTTS-v2 (~1.8 GB) son descargados y almacenados en caché automáticamente por `coqui-tts` durante la primera ejecución, por lo que no requieren descarga manual previa.
 
@@ -27,6 +30,9 @@ La aplicación se compone de dos scripts principales según la modalidad:
 | `numpy` | 2.4.6 | Librería de cálculo con arreglos numéricos para la representación de ondas de sonido. |
 | `scipy` | 1.17.1 | Librería de procesamiento digital de señales y operaciones matemáticas. |
 | `huggingface-hub` | 0.36.2 | Cliente para la descarga y almacenamiento en caché de los pesos de los modelos. |
+| `fastapi` | 0.165.0 | Framework web para exponer la API REST y servir la interfaz gráfica. |
+| `uvicorn` | 0.55.0 | Servidor ASGI para ejecutar la aplicación web localmente. |
+| `python-multipart` | 0.0.34 | Soporte para recepción de formularios y archivos de audio subidos en FastAPI. |
 | `argparse` | Estándar (Python 3.11.15) | Módulo para la lectura de argumentos desde la línea de comandos. |
 | `pathlib` | Estándar (Python 3.11.15) | Módulo para la gestión y verificación de rutas de archivos. |
 
@@ -143,7 +149,24 @@ pip install -r requirements.txt
 pip install torch==2.6.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
 ```
 
-### 2. Modalidad 1: Síntesis básica de texto a voz
+### 2. Aplicación Web (`app.py`)
+
+Inicia el servidor local con el entorno `clonacion-de-voz`:
+
+```powershell
+.\clonacion-de-voz\Scripts\python.exe app.py
+```
+
+Luego abre en tu navegador: `http://127.0.0.1:8000`
+
+Endpoints principales de la API:
+- `GET /`: interfaz web (`static/index.html`).
+- `GET /api/status`: estado del dispositivo (`cuda`/`cpu`) y modelos disponibles.
+- `POST /api/tts`: síntesis en modalidad **Simplemente TTS**.
+- `POST /api/clone`: síntesis en modalidad **TTS + Clonación de voz** con archivo de referencia.
+- `GET /api/audio/{filename}`: descarga y reproducción del archivo WAV generado.
+
+### 3. Modalidad 1 CLI: Síntesis básica de texto a voz
 
 Parámetros disponibles:
 
@@ -156,7 +179,7 @@ Ejemplo de ejecución:
 python sintesis_basica.py --texto "Hola, esta es una prueba de síntesis de voz en español." --salida salida_basica.wav
 ```
 
-### 3. Modalidad 2: Clonación de voz
+### 4. Modalidad 2 CLI: Clonación de voz
 
 En la primera ejecución, el sistema descargará automáticamente los pesos del modelo XTTS-v2 (~1.8 GB) y solicitará aceptar la licencia no comercial CPML en consola (o bien puedes definir la variable de entorno `COQUI_TOS_AGREED=1`).
 
